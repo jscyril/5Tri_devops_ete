@@ -1,0 +1,59 @@
+# kube-prometheus-stack values: Prometheus, Alertmanager, Grafana,
+# node-exporter and kube-state-metrics
+prometheus:
+  prometheusSpec:
+    scrapeInterval: 15s
+    evaluationInterval: 15s
+    ruleSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false
+    # Scrape the application's /metrics endpoint (prom-client exporter)
+    additionalScrapeConfigs:
+      - job_name: catsvsdogs
+        metrics_path: /metrics
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names: [default]
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_label_app]
+            regex: catsvsdogs
+            action: keep
+          - source_labels: [__meta_kubernetes_pod_container_port_number]
+            regex: "3000"
+            action: keep
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: pod
+          - source_labels: [__meta_kubernetes_namespace]
+            target_label: namespace
+
+alertmanager:
+  config:
+    global:
+      resolve_timeout: 1m
+    route:
+      receiver: ops-team
+      group_by: [alertname]
+      group_wait: 10s
+      group_interval: 30s
+      repeat_interval: 5m
+      routes:
+        - receiver: "null"
+          matchers: ['alertname = "Watchdog"']
+    receivers:
+      - name: "null"
+      - name: ops-team
+        webhook_configs:
+          # notification endpoint for the operations team
+          - url: http://ops-alert-receiver.monitoring.svc:8080/alerts
+            send_resolved: true
+
+grafana:
+  adminPassword: admin
+  grafana.ini:
+    auth.anonymous:
+      enabled: true
+      org_role: Admin
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
