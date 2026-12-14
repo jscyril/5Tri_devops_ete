@@ -75,7 +75,7 @@ jobs:
         run: |
           docker load < image.tar.gz
           docker run -d --name smoke -p 3000:3000 catsvsdogs:${{ needs.build.outputs.tag }}
-          curl --retry 10 --retry-connrefused --retry-delay 1 -sf http://localhost:3000/health
+          curl --retry 15 --retry-all-errors --retry-delay 1 -sf http://localhost:3000/health
           curl -sf http://localhost:3000/ | grep -q "Cats vs Dogs"
           echo "Container smoke test passed"
 
