@@ -1,0 +1,49 @@
+# Alertmanager configuration as loaded in the cluster.
+# Source of truth: the alertmanager.config section of monitoring/values.yaml.
+# Exported with:
+#   kubectl get secret alertmanager-monitoring-kube-prometheus-alertmanager-generated -n monitoring \
+#     -o jsonpath="{.data.alertmanager\.yaml\.gz}" | base64 -d | gunzip
+global:
+  resolve_timeout: 1m
+route:
+  receiver: ops-team
+  group_by:
+  - alertname
+  routes:
+  - receiver: "null"
+    matchers:
+    - alertname = "Watchdog"
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 5m
+inhibit_rules:
+- target_matchers:
+  - severity =~ warning|info
+  source_matchers:
+  - severity = critical
+  equal:
+  - namespace
+  - alertname
+- target_matchers:
+  - severity = info
+  source_matchers:
+  - severity = warning
+  equal:
+  - namespace
+  - alertname
+- target_matchers:
+  - severity = info
+  source_matchers:
+  - alertname = InfoInhibitor
+  equal:
+  - namespace
+- target_matchers:
+  - alertname = InfoInhibitor
+receivers:
+- name: "null"
+- name: ops-team
+  webhook_configs:
+  - send_resolved: true
+    url: http://ops-alert-receiver.monitoring.svc:8080/alerts
+templates:
+- /etc/alertmanager/config/*.tmpl
