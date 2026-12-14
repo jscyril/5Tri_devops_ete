@@ -20,8 +20,8 @@ resources:
 
 # Non-sensitive configuration -> ConfigMap
 config:
-  appTitle: "Cats vs Dogs - Helm Release"
-  themeColor: "#6a1b9a"
+  appTitle: "Cats vs Dogs - Helm values.yaml Update"
+  themeColor: "#ef6c00"
   logLevel: info
 
 # Sample database credentials -> Secret (override with --set in real use)
