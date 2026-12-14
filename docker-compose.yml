@@ -1,0 +1,37 @@
+services:
+  app:
+    build: ./app
+    image: jscyril1/catsvsdogs:v1
+    container_name: catsvsdogs-app
+    ports:
+      - "3000:3000"
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+      APP_TITLE: Cats vs Dogs (Docker Compose)
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks:
+      - catsdogs-net
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:7
+    container_name: catsvsdogs-mongo
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - catsdogs-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+networks:
+  catsdogs-net:
+    driver: bridge
+
+volumes:
+  mongo-data:
