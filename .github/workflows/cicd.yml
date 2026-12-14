@@ -1,0 +1,123 @@
+name: CI/CD - Build, Test, Publish, Deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "k8s/**"
+      - ".github/workflows/cicd.yml"
+  workflow_dispatch:
+
+env:
+  IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/catsvsdogs
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install dependencies and build the application
+        working-directory: app
+        run: |
+          npm ci
+          npm run build
+
+      - name: Compute image tag
+        id: meta
+        run: echo "tag=build-${{ github.run_number }}-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Build Docker image
+        run: |
+          docker build --build-arg VERSION=${{ steps.meta.outputs.tag }} -t catsvsdogs:${{ steps.meta.outputs.tag }} app
+          docker save catsvsdogs:${{ steps.meta.outputs.tag }} | gzip > image.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docker-image
+          path: image.tar.gz
+          retention-days: 1
+
+  test:
+    name: Test
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Run unit tests
+        working-directory: app
+        run: |
+          npm ci
+          npm test
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: docker-image
+
+      - name: Smoke-test the Docker image
+        run: |
+          docker load < image.tar.gz
+          docker run -d --name smoke -p 3000:3000 catsvsdogs:${{ needs.build.outputs.tag }}
+          curl --retry 10 --retry-connrefused --retry-delay 1 -sf http://localhost:3000/health
+          curl -sf http://localhost:3000/ | grep -q "Cats vs Dogs"
+          echo "Container smoke test passed"
+
+  publish:
+    name: Publish image
+    needs: [build, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: docker-image
+
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Push image to Docker Hub
+        run: |
+          TAG=${{ needs.build.outputs.tag }}
+          docker load < image.tar.gz
+          docker tag catsvsdogs:$TAG $IMAGE:$TAG
+          docker tag catsvsdogs:$TAG $IMAGE:latest
+          docker push $IMAGE:$TAG
+          docker push $IMAGE:latest
+
+  deploy:
+    name: Deploy to Kubernetes
+    needs: [build, publish]
+    # self-hosted runner on the machine that hosts the kind cluster
+    runs-on: [self-hosted, kind]
+    steps:
+      - name: Rolling update of the Deployment
+        run: |
+          TAG=${{ needs.build.outputs.tag }}
+          kubectl --context kind-catsdogs set image deployment/catsvsdogs catsvsdogs=$IMAGE:$TAG
+          kubectl --context kind-catsdogs annotate deployment/catsvsdogs kubernetes.io/change-cause="CI/CD run ${{ github.run_number }}: $TAG" --overwrite
+          kubectl --context kind-catsdogs rollout status deployment/catsvsdogs --timeout=180s
+
+      - name: Verify the updated application
+        run: |
+          kubectl --context kind-catsdogs get deployment catsvsdogs -o wide
+          kubectl --context kind-catsdogs get pods -l app=catsvsdogs
+          curl -sf http://localhost:30080/health | tee health.json
+          grep -q "${{ needs.build.outputs.tag }}" health.json && echo "Updated version is live"

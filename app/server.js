@@ -62,7 +62,7 @@ header{background:${THEME_COLOR};color:#fff;padding:24px}
 .emoji{font-size:90px}.count{font-size:40px;font-weight:bold}
 button{font-size:20px;padding:10px 30px;cursor:pointer}
 footer{color:#555;margin-top:20px}</style></head><body>
-<header><h1>${APP_TITLE}</h1><p>Version: <b>${APP_VERSION}</b></p></header>
+<header><h1>${APP_TITLE}</h1><p>Vote for your favourite pet!</p><p>Version: <b>${APP_VERSION}</b></p></header>
 <div class="row">
  <div class="card"><div class="emoji">🐱</div><div class="count">${v.cat}</div>
   <form method="post" action="/vote/cat"><button>Vote Cat</button></form></div>
