@@ -1,0 +1,24 @@
+# Scheduled maintenance: clean up (reset) the vote data every 2 minutes
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: catsvsdogs-cleanup
+spec:
+  schedule: "*/2 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: cleanup
+              image: curlimages/curl:8.11.1
+              command: ["sh", "-c"]
+              args:
+                - |
+                  echo "[$(date)] Running scheduled vote cleanup..."
+                  curl -s -X POST http://catsvsdogs/api/cleanup && echo
+                  echo "Cleanup finished."

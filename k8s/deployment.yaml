@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catsvsdogs
+  labels:
+    app: catsvsdogs
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: catsvsdogs
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: catsvsdogs
+    spec:
+      containers:
+        - name: catsvsdogs
+          image: jscyril1/catsvsdogs:v2
+          ports:
+            - containerPort: 3000
+          # non-sensitive configuration from the ConfigMap
+          envFrom:
+            - configMapRef:
+                name: catsvsdogs-config
+          # database credentials from the Secret
+          env:
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: catsvsdogs-db-secret
+                  key: DB_USER
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: catsvsdogs-db-secret
+                  key: DB_PASSWORD
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10

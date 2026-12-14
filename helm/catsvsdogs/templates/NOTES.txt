@@ -1,0 +1,2 @@
+Cats vs Dogs has been deployed as release "{{ .Release.Name }}".
+Open: http://localhost:{{ .Values.service.nodePort }}

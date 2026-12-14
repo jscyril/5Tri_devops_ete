@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: catsvsdogs-config
+data:
+  APP_TITLE: "Cats vs Dogs - Kubernetes Edition"
+  THEME_COLOR: "#2e7d32"
+  LOG_LEVEL: "info"

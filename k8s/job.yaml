@@ -1,0 +1,25 @@
+# One-time background task: smoke-test the app and seed initial votes
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: catsvsdogs-seed-votes
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: seed
+          image: curlimages/curl:8.11.1
+          command: ["sh", "-c"]
+          args:
+            - |
+              echo "Checking application health..."
+              curl -sf http://catsvsdogs/health && echo
+              echo "Seeding initial votes..."
+              for i in 1 2 3; do curl -s -o /dev/null -X POST http://catsvsdogs/vote/cat; done
+              for i in 1 2; do curl -s -o /dev/null -X POST http://catsvsdogs/vote/dog; done
+              echo "Current votes (from one replica):"
+              curl -s http://catsvsdogs/api/votes && echo
+              echo "Seed job completed."

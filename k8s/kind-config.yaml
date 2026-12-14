@@ -1,0 +1,11 @@
+# Local Kubernetes cluster (kind) with NodePorts published on the host
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: catsdogs
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30080   # catsvsdogs Service (kubectl manifests)
+        hostPort: 30080
+      - containerPort: 30081   # catsvsdogs Helm release
+        hostPort: 30081

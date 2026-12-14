@@ -1,0 +1,30 @@
+replicaCount: 2
+
+image:
+  repository: jscyril1/catsvsdogs
+  tag: v2
+  pullPolicy: IfNotPresent
+
+service:
+  type: NodePort
+  port: 80
+  nodePort: 30081
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 128Mi
+
+# Non-sensitive configuration -> ConfigMap
+config:
+  appTitle: "Cats vs Dogs - Helm Release"
+  themeColor: "#6a1b9a"
+  logLevel: info
+
+# Sample database credentials -> Secret (override with --set in real use)
+secret:
+  dbUser: catsdogs_app
+  dbPassword: SamplePassw0rd!
