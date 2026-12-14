@@ -69,6 +69,7 @@ footer{color:#555;margin-top:20px}</style></head><body>
  <div class="card"><div class="emoji">🐶</div><div class="count">${v.dog}</div>
   <form method="post" action="/vote/dog"><button>Vote Dog</button></form></div>
 </div>
+<h2>Total votes: ${v.cat + v.dog} | Leader: ${v.cat === v.dog ? 'Tie' : (v.cat > v.dog ? 'Cats 🐱' : 'Dogs 🐶')}</h2>
 <footer><p>Served by pod/host: <b>${os.hostname()}</b></p>
 <p>Database user: <b>${DB_USER || 'not configured'}</b> | Database password: <b>${DB_PASSWORD ? 'configured (hidden)' : 'not configured'}</b></p>
 <p>Storage: <b>${collection ? 'MongoDB' : 'in-memory'}</b></p></footer>

@@ -32,3 +32,8 @@ test('/metrics exposes prometheus metrics', async () => {
   const text = await (await fetch(`${base}/metrics`)).text();
   assert.match(text, /http_requests_total/);
 });
+
+test('home page shows total votes and leader', async () => {
+  const html = await (await fetch(`${base}/`)).text();
+  assert.match(html, /Total votes: \d+ \| Leader:/);
+});
